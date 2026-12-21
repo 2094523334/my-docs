@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>文档知识库</title>
+<style>
+:root{--bg:#f7f8f7;--surface:#fff;--text:#1b2a25;--dim:#64756e;--border:#e4eae6;--accent:#0e7c5b;--accent-soft:#e6f3ee;--mark:#fde68a}
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.75}
+header{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:10}
+header .site{font-weight:700;font-size:17px;white-space:nowrap}
+header input{flex:1;max-width:420px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:var(--bg);color:var(--text)}
+#menuBtn{display:none;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:7px 12px;font-size:15px;cursor:pointer}
+.layout{display:grid;grid-template-columns:272px minmax(0,1fr) 216px;max-width:1320px;margin:0 auto;align-items:start}
+nav.tree{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto;padding:18px 14px;border-right:1px solid var(--border);background:var(--surface)}
+nav.tree .group{font-weight:700;font-size:13px;color:var(--dim);margin:18px 8px 6px;letter-spacing:.02em}
+nav.tree .group:first-child{margin-top:2px}
+nav.tree a{display:block;padding:7px 10px;border-radius:8px;color:var(--text);text-decoration:none;font-size:15px}
+nav.tree a:hover{background:var(--accent-soft)}
+nav.tree a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{padding:34px 40px 80px;min-width:0}
+article{max-width:760px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:38px 44px}
+aside.toc{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto;padding:24px 14px;font-size:14px}
+aside.toc .toc-title{font-weight:700;color:var(--dim);font-size:13px;margin-bottom:8px}
+aside.toc a{display:block;color:var(--dim);text-decoration:none;padding:4px 8px;border-left:2px solid var(--border)}
+aside.toc a:hover{color:var(--accent)}
+aside.toc a.lv3{padding-left:20px}aside.toc a.lv4{padding-left:32px}
+h1{font-family:"Noto Serif SC","Songti SC",serif;font-size:30px;line-height:1.35;margin:0 0 20px}
+h2{font-size:22px;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h3{font-size:18px;margin:26px 0 10px}h4{font-size:16px;margin:20px 0 8px}
+p{margin:12px 0}ul,ol{margin:12px 0;padding-left:26px}li{margin:6px 0}
+blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0}
+blockquote p{margin:4px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--accent-soft);padding:1px 6px;border-radius:6px}
+pre{background:#12211b;color:#d7efe4;border-radius:12px;padding:16px;overflow:auto}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}
+th,td{border:1px solid var(--border);padding:8px 12px;text-align:left}
+th{background:var(--accent-soft)}
+a{color:var(--accent)}mark{background:var(--mark);padding:0 2px;border-radius:3px}
+.pager{display:flex;justify-content:space-between;gap:12px;max-width:760px;margin:18px auto 0}
+.pager a{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;text-decoration:none;color:var(--text)}
+.pager .dir{font-size:13px;color:var(--dim)}.pager .next{text-align:right}
+.results{max-width:760px;margin:0 auto}
+.results a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin:10px 0;text-decoration:none;color:var(--text)}
+.results .snippet{color:var(--dim);font-size:14px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}aside.toc{display:none}
+nav.tree{position:fixed;left:0;top:57px;width:280px;z-index:20;transform:translateX(-100%);transition:transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+nav.tree.open{transform:none}#menuBtn{display:block}main{padding:18px 12px 60px}article{padding:26px 20px}}
+</style>
+</head>
+<body>
+<header>
+<button id="menuBtn" type="button">目录</button>
+<div class="site" id="siteTitle"></div>
+<input id="search" type="search" placeholder="搜索标题和正文…" aria-label="搜索" />
+</header>
+<div class="layout">
+<nav class="tree" id="tree" aria-label="目录"></nav>
+<main id="main"></main>
+<aside class="toc" id="toc" aria-label="本页目录"></aside>
+</div>
+<script>
+var DATA = {"title":"文档知识库","groups":[{"title":"开始使用","chapters":[{"title":"欢迎","body":"# 欢迎来到你的文档知识库\n\n这是一个类似 GitBook 的文档平台：左边是目录树，中间是正文，右边是本页目录。把业务笔记、现金流口径、工具手册都写成章节，之后随时搜索、随时改。\n\n## 这个平台能做什么\n\n- **目录树**：按分组和章节组织文档，分组可以折叠，当前章节会高亮。\n- **全文搜索**：顶部搜索框同时搜标题和正文，点结果直接跳转并高亮关键词。\n- **在线编辑**：点「编辑」就能新建分组和章节，用 Markdown 写正文，右侧实时预览，保存后刷新不丢。\n- **导出静态站点**：点「导出静态站点」生成一个单独的 `index.html` 文件，可以直接放到 GitHub Pages 上公开访问。\n\n## 建议的用法\n\n1. 先把下面几个「示例」分组改成你自己的分类，或者删掉示例章节重新建。\n2. 每篇笔记只写一个主题，标题写清楚，搜索时更容易找到。\n3. 定期导出一次静态站点，挂到 GitHub 上做备份和分享。\n\n> 示例章节只是骨架，里面的文字都是使用说明，不含任何真实业务数据，改掉或删掉都可以。"},{"title":"如何编辑","body":"# 如何编辑\n\n点右上角的「编辑」进入编辑模式，再点「完成」退出。编辑模式下可以做这些事：\n\n## 管理目录\n\n- 点目录上方的「新建分组」添加一个分组。\n- 每个分组标题旁的「＋」可以新建章节，铅笔图标可以改分组名。\n- 章节旁的「↑」「↓」可以调整章节顺序。\n- 删除章节在编辑区下方，删除前会先确认。\n\n## 写正文\n\n正文用 Markdown 写法，编辑区右边会实时预览排版效果。常用写法：\n\n| 写法 | 效果 |\n| --- | --- |\n| `# 标题` | 一级标题（`##`、`###` 是更小的标题） |\n| `**粗体**` | **粗体** |\n| `- 条目` | 无序列表 |\n| `1. 条目` | 有序列表 |\n| `> 引用` | 引用块 |\n| `[文字](网址)` | 链接 |\n\n表格这样写：\n\n```\n| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |\n```\n\n代码块用三个反引号包起来：\n\n```text\n这里放代码或交易码，原样显示，不会被排版改动。\n```\n\n## 保存\n\n改完标题或正文后点「保存」，内容会存到服务端，刷新页面也不会丢。没保存就切换章节时，页面会提醒你先保存。"},{"title":"如何挂到 GitHub","body":"# 如何挂到 GitHub\n\n这个平台可以把全部文档导出成一个静态网页文件，放到 GitHub Pages 上，任何人打开链接就能看，不需要服务器。\n\n## 第一步：导出\n\n点右上角「导出静态站点」，浏览器会下载一个 `index.html` 文件。里面已经包含当前全部文档、目录、搜索和排版样式，是一个完整独立的文件。\n\n## 第二步：建仓库\n\n1. 登录 GitHub，点右上角「＋」→「New repository」新建仓库，名字随便取，比如 `my-docs`。\n2. 仓库设为 Public（公开），这样 GitHub Pages 才能免费发布。\n3. 把下载的 `index.html` 上传到仓库根目录（仓库页面里点「Add file」→「Upload files」）。\n\n## 第三步：开启 Pages\n\n1. 打开仓库的「Settings」→ 左侧「Pages」。\n2. 在「Build and deployment」里，Source 选「Deploy from a branch」，分支选 `main`，目录选 `/ (root)`，保存。\n3. 等一两分钟，页面上会出现你的站点地址，形如 `https://你的用户名.github.io/my-docs/`。\n\n## 之后更新\n\n文档改了之后，重新点「导出静态站点」，把新的 `index.html` 上传覆盖仓库里旧的同名文件，GitHub Pages 会自动更新。\n\n> 注意：导出的站点是只读的，访客只能浏览和搜索，不能编辑。编辑仍然在这个平台里做。导出的文件包含全部文档内容，公开前先确认里面没有不想公开的东西。"}]},{"title":"业务笔记（示例）","chapters":[{"title":"示例：业务笔记怎么写","body":"# 示例：业务笔记怎么写\n\n这一章是示例骨架，演示一篇业务笔记可以怎么组织。把内容换成你自己的，或者直接删掉这一章新建。\n\n## 办理流程\n\n1. 第一步做什么，写在这里。\n2. 第二步做什么，关键字段写清楚。\n3. 最后一步确认什么。\n\n## 易错细节\n\n> ⚠ 容易出错的地方单独用引用块标出来，办理时一眼能看到。\n\n## 相关交易码\n\n| 交易码 | 用途 | 备注 |\n| --- | --- | --- |\n| 示例码 | 示例用途 | 示例备注 |"}]},{"title":"现金流（示例）","chapters":[{"title":"示例：现金流口径说明","body":"# 示例：现金流口径说明\n\n这一章是示例骨架，用来记录你自己的现金流计算口径，比如哪些算收入、哪些只是内部转账。内容请换成你自己的说明。\n\n## 口径约定\n\n- 什么算收入，什么不算，写在这里。\n- 内部转账不重复计算，诸如此类的规则逐条列明。\n\n## 固定收支清单\n\n| 项目 | 金额 | 日期 | 备注 |\n| --- | --- | --- | --- |\n| 示例项目 | 示例金额 | 示例日期 | 示例备注 |"}]},{"title":"工具手册（示例）","chapters":[{"title":"示例：工具使用手册","body":"# 示例：工具使用手册\n\n这一章是示例骨架，用来记录工具、软件、平台的操作方法，免得每次重新摸索。\n\n## 常用操作\n\n- 操作一：步骤写在这里。\n- 操作二：注意事项写在这里。\n\n## 故障排查\n\n| 现象 | 原因 | 处理办法 |\n| --- | --- | --- |\n| 示例现象 | 示例原因 | 示例办法 |"}]}]};
+var flat = [];
+DATA.groups.forEach(function(g){ g.chapters.forEach(function(c){ flat.push({group:g.title,title:c.title,body:c.body}); }); });
+document.getElementById('siteTitle').textContent = DATA.title;
+document.title = DATA.title;
+var current = 0, highlightTerm = '';
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function markText(s){
+  var out = esc(s);
+  if(!highlightTerm) return out;
+  var idx = out.toLowerCase().indexOf(esc(highlightTerm).toLowerCase());
+  if(idx < 0) return out;
+  var needle = esc(highlightTerm);
+  var parts = [], lower = out.toLowerCase(), pos = 0;
+  while(true){
+    var i = lower.indexOf(needle.toLowerCase(), pos);
+    if(i < 0) break;
+    parts.push(out.slice(pos,i), '<mark>' + out.slice(i, i + needle.length) + '</mark>');
+    pos = i + needle.length;
+  }
+  parts.push(out.slice(pos));
+  return parts.join('');
+}
+function inline(s){
+  return markText(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+}
+function stripInline(s){return s.replace(/`([^`]+)`/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*]+)\*/g,'$1').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1');}
+function renderMarkdown(body){
+  var lines = body.split('\n'), html = [], toc = [], i = 0, hIndex = 0;
+  function isBlockStart(l){return /^#{1,4}\s/.test(l)||/^\x60\x60\x60/.test(l)||l.charAt(0)==='>'||l.charAt(0)==='|'||/^([-*+]|\d+[.)])\s+/.test(l);}
+  while(i < lines.length){
+    var line = (lines[i]||'').trim();
+    if(!line){ i++; continue; }
+    if(/^\x60\x60\x60/.test(line)){
+      var code = []; i++;
+      while(i < lines.length && !/^\x60\x60\x60/.test((lines[i]||'').trim())){ code.push(lines[i]); i++; }
+      i++;
+      html.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>');
+      continue;
+    }
+    var hm = /^(#{1,4})\s+(.+)$/.exec(line);
+    if(hm){
+      var level = hm[1].length, text = stripInline(hm[2]), id = 'h-' + (hIndex++);
+      toc.push({level:level, text:text, id:id});
+      html.push('<h' + level + ' id="' + id + '">' + inline(hm[2]) + '</h' + level + '>');
+      i++; continue;
+    }
+    if(/^(-{3,}|\*{3,})$/.test(line)){ html.push('<hr />'); i++; continue; }
+    var next = (lines[i+1]||'').trim();
+    if(line.charAt(0)==='|' && /^\|?[\s:|-]+\|?$/.test(next) && next.indexOf('-')>=0){
+      var splitRow = function(l){ return l.replace(/^\|/,'').replace(/\|$/,'').split('|').map(function(c){return c.trim();}); };
+      var header = splitRow(line), rows = [];
+      i += 2;
+      while(i < lines.length && (lines[i]||'').trim().charAt(0)==='|'){ rows.push(splitRow(lines[i].trim())); i++; }
+      var t = '<table><thead><tr>' + header.map(function(c){return '<th>'+inline(c)+'</th>';}).join('') + '</tr></thead><tbody>';
+      rows.forEach(function(r){ t += '<tr>' + header.map(function(_,ci){return '<td>'+inline(r[ci]||'')+'</td>';}).join('') + '</tr>'; });
+      html.push(t + '</tbody></table>');
+      continue;
+    }
+    if(line.charAt(0)==='>'){
+      var q = [];
+      while(i < lines.length && (lines[i]||'').trim().charAt(0)==='>'){ q.push((lines[i]||'').trim().replace(/^>\s?/,'')); i++; }
+      html.push('<blockquote>' + q.map(function(x){return '<p>'+inline(x)+'</p>';}).join('') + '</blockquote>');
+      continue;
+    }
+    var lm = /^(\s*)([-*+]|\d+[.)])\s+(.+)$/.exec(lines[i]||'');
+    if(lm){
+      var ordered = /\d/.test(lm[2]), items = [];
+      while(i < lines.length){
+        var m = /^(\s*)([-*+]|\d+[.)])\s+(.+)$/.exec(lines[i]||'');
+        if(!m || /\d/.test(m[2]) !== ordered) break;
+        var text = m[3].replace(/^\[( |x|X)\]\s+/, '');
+        items.push('<li' + (m[1].length>=2 ? ' style="margin-left:20px"' : '') + '>' + inline(text) + '</li>');
+        i++;
+      }
+      html.push((ordered?'<ol>':'<ul>') + items.join('') + (ordered?'</ol>':'</ul>'));
+      continue;
+    }
+    var para = [line]; i++;
+    while(i < lines.length){
+      var l = (lines[i]||'').trim();
+      if(!l || isBlockStart(l)) break;
+      para.push(l); i++;
+    }
+    html.push('<p>' + inline(para.join('')) + '</p>');
+  }
+  return { html: html.join('\n'), toc: toc };
+}
+function renderTree(){
+  var tree = document.getElementById('tree'), html = '', idx = 0;
+  DATA.groups.forEach(function(g){
+    html += '<div class="group">' + esc(g.title) + '</div>';
+    g.chapters.forEach(function(c){
+      html += '<a href="#" data-idx="' + idx + '"' + (idx===current?' class="active"':'') + '>' + esc(c.title) + '</a>';
+      idx++;
+    });
+  });
+  tree.innerHTML = html;
+  tree.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); openChapter(Number(a.getAttribute('data-idx')), ''); });
+  });
+}
+function openChapter(idx, term){
+  current = idx; highlightTerm = term || '';
+  var chapter = flat[idx];
+  var main = document.getElementById('main'), tocEl = document.getElementById('toc');
+  if(!chapter){ main.innerHTML = '<article><p>还没有文档。</p></article>'; tocEl.innerHTML=''; renderTree(); return; }
+  var rendered = renderMarkdown(chapter.body);
+  var pager = '<div class="pager">';
+  if(flat[idx-1]) pager += '<a href="#" id="prevLink"><div class="dir">上一篇</div>' + esc(flat[idx-1].title) + '</a>'; else pager += '<span></span>';
+  if(flat[idx+1]) pager += '<a href="#" id="nextLink" class="next"><div class="dir">下一篇</div>' + esc(flat[idx+1].title) + '</a>';
+  pager += '</div>';
+  main.innerHTML = '<article>' + rendered.html + '</article>' + pager;
+  var prev = document.getElementById('prevLink'), next = document.getElementById('nextLink');
+  if(prev) prev.addEventListener('click', function(e){ e.preventDefault(); openChapter(idx-1,''); });
+  if(next) next.addEventListener('click', function(e){ e.preventDefault(); openChapter(idx+1,''); });
+  tocEl.innerHTML = rendered.toc.length
+    ? '<div class="toc-title">本页目录</div>' + rendered.toc.map(function(h){ return '<a href="#'+h.id+'" class="lv'+h.level+'">'+esc(h.text)+'</a>'; }).join('')
+    : '';
+  document.getElementById('tree').classList.remove('open');
+  renderTree();
+  window.scrollTo(0,0);
+}
+document.getElementById('menuBtn').addEventListener('click', function(){
+  document.getElementById('tree').classList.toggle('open');
+});
+document.getElementById('search').addEventListener('input', function(e){
+  var q = e.target.value.trim();
+  if(!q){ openChapter(current, ''); return; }
+  var lower = q.toLowerCase(), results = [];
+  flat.forEach(function(c, idx){
+    var inTitle = c.title.toLowerCase().indexOf(lower) >= 0;
+    var pos = c.body.toLowerCase().indexOf(lower);
+    if(inTitle || pos >= 0){
+      var snippet = pos >= 0 ? c.body.slice(Math.max(0,pos-30), pos+60).replace(/\n/g,' ') : c.group;
+      results.push({idx:idx, title:c.title, group:c.group, snippet:snippet});
+    }
+  });
+  highlightTerm = q;
+  var main = document.getElementById('main');
+  main.innerHTML = '<div class="results"><p>找到 ' + results.length + ' 篇</p>' + results.map(function(r){
+    return '<a href="#" data-idx="'+r.idx+'"><strong>'+markText(r.title)+'</strong><div class="snippet">'+esc(r.group)+' · '+markText(r.snippet)+'</div></a>';
+  }).join('') + '</div>';
+  document.getElementById('toc').innerHTML = '';
+  main.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(ev){ ev.preventDefault(); openChapter(Number(a.getAttribute('data-idx')), q); });
+  });
+});
+openChapter(0, '');
+</script>
+</body>
+</html>
